@@ -11,6 +11,7 @@ import com.project.retailproject.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,6 +26,11 @@ public class UserService {
     @Autowired
     private AuditLogClient auditLogClient;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+
+
     public UserResponseDTO insertUser(UserRequestDTO dto) {
         if (userRepository.existsByEmail(dto.getEmail())) {
             sendAuditLog(
@@ -35,7 +41,7 @@ public class UserService {
         }
 
         User user = mapToEntity(dto);
-//        user.setStatus("ACTIVE");
+
         User saved = userRepository.save(user);
 
         sendAuditLog(
@@ -64,7 +70,7 @@ public class UserService {
         user.setPhoneNumber(dto.getPhoneNumber());
 
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
-            user.setPassword(dto.getPassword());
+            user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
 
         User saved = userRepository.save(user);
@@ -121,66 +127,13 @@ public class UserService {
                 .map(this::mapToDTO).collect(Collectors.toList());
     }
 
-//    public List<UserResponseDTO> getUsersByStatus(String status) {
-//        return userRepository.findByStatus(status).stream()
-//                .map(this::mapToDTO).collect(Collectors.toList());
-//    }
+
 
     public Page<UserResponseDTO> getAllUserPaginated(Pageable pageable) {
         return userRepository.findAll(pageable).map(this::mapToDTO);
     }
 
-//    public UserResponseDTO approveUser(Long id) {
-//        User user = userRepository.findById(id)
-//                .orElseThrow(() -> new ResourceNotFoundException(
-//                        "User not found with ID: " + id));
-//
-//        if (!"PENDING".equals(user.getStatus())) {
-//            throw new BadRequestException(
-//                    "User is not PENDING. Current status: " + user.getStatus());
-//        }
-//
-//        user.setStatus("ACTIVE");
-//        User saved = userRepository.save(user);
-//
-//        sendAuditLog(
-//                "User.APPROVE_SUCCESS | UserID: " + id
-//                        + " | Name: " + user.getUserName()
-//                        + " | Email: " + user.getEmail()
-//                        + " | Status: ACTIVE",
-//                user.getUserId(),
-//                user.getUserName()
-//        );
-//
-//        return mapToDTO(saved);
-//    }
-//
-//    public UserResponseDTO rejectUser(Long id) {
-//        User user = userRepository.findById(id)
-//                .orElseThrow(() -> new ResourceNotFoundException(
-//                        "User not found with ID: " + id));
-//
-//        if (!"PENDING".equals(user.getStatus())) {
-//            throw new BadRequestException(
-//                    "User is not PENDING. Current status: " + user.getStatus());
-//        }
-//
-//        user.setStatus("REJECTED");
-//        User saved = userRepository.save(user);
-//
-//        sendAuditLog(
-//                "User.REJECT_SUCCESS | UserID: " + id
-//                        + " | Name: " + user.getUserName()
-//                        + " | Email: " + user.getEmail()
-//                        + " | Status: REJECTED",
-//                user.getUserId(),
-//                user.getUserName()
-//        );
-//
-//        return mapToDTO(saved);
-//    }
 
-    // Sends audit log to AuditLogService via FeignClient
     private void sendAuditLog(String action, Long userId, String userName) {
         try {
             AuditLogRequestDTO dto = new AuditLogRequestDTO();
@@ -199,7 +152,7 @@ public class UserService {
         user.setEmail(dto.getEmail());
         user.setRole(dto.getRole());
         user.setPhoneNumber(dto.getPhoneNumber());
-        user.setPassword(dto.getPassword());
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
         return user;
     }
 
@@ -210,7 +163,7 @@ public class UserService {
         dto.setEmail(u.getEmail());
         dto.setRole(u.getRole());
         dto.setPhoneNumber(u.getPhoneNumber());
-//        dto.setStatus(u.getStatus());
+
         return dto;
     }
 }
